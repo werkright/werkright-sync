@@ -1,0 +1,56 @@
+# Open sources only. Boards whose terms ban crawling live in config/private/ (gitignored).
+sources:
+  - id: board.arbeitnow
+    type: arbeitnow
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 60
+
+  - id: ats.personio
+    type: ats-personio
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 720
+    tenants: companies.json
+
+  - id: ats.recruitee
+    type: ats-recruitee
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 720
+    tenants: companies.json
+
+  - id: ats.teamtailor
+    type: ats-teamtailor
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 720
+    tenants: companies.json
+
+  - id: ats.greenhouse
+    type: ats-greenhouse
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 360
+    tenants: companies.json
+
+  - id: ats.lever
+    type: ats-lever
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 360
+    tenants: companies.json
+
+  - id: ats.ashby
+    type: ats-ashby
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 360
+    tenants: companies.json
+
+  - id: ats.workable
+    type: ats-workable
+    legal: low
+    markets: [dach.it]
+    interval_minutes: 360
+    tenants: companies.json
