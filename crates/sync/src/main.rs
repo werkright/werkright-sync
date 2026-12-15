@@ -34,6 +34,8 @@ enum Cmd {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Run forever: every source on its own task, re-run after its `interval_minutes`. Needs WR_API_URL.
+    Daemon,
 }
 
 #[tokio::main]
@@ -49,6 +51,7 @@ async fn main() -> Result<()> {
                 println!("{:<28} {:<18} legal {:<6} every {:>4} min  {}", s.id, s.kind, s.legal, s.interval_minutes, if s.is_enabled() { "" } else { "disabled" });
             }
         }
+        Cmd::Daemon => daemon(reg, cli.config).await?,
         Cmd::Run { only, limit_scopes, out } => {
             let http = http::Http::new()?;
             let push = push::Push::from_env().transpose()?;
@@ -86,5 +89,43 @@ async fn main() -> Result<()> {
             sink.flush()?;
         }
     }
+    Ok(())
+}
+
+/// Each source runs in its own task, so a slow ATS sweep never delays a fast board. The work is I/O bound,
+/// so all tasks share one thread in a LocalSet, which also spares the snapshot callback a `Send` bound.
+async fn daemon(reg: Registry, config_dir: PathBuf) -> Result<()> {
+    let push = std::rc::Rc::new(push::Push::from_env().ok_or_else(|| anyhow::anyhow!("daemon needs WR_API_URL"))??);
+    let http = http::Http::new()?;
+    let config_dir = std::rc::Rc::new(config_dir);
+    let local = tokio::task::LocalSet::new();
+    for src in reg.sources.into_iter().filter(|s| s.is_enabled()) {
+        let (push, http, config_dir) = (push.clone(), http.clone(), config_dir.clone());
+        local.spawn_local(async move {
+            loop {
+                let started = std::time::Instant::now();
+                let run = adapters::Run { http: &http, config_dir: &config_dir, limit_scopes: None };
+                let (mut scopes, mut jobs, mut rejected) = (0usize, 0usize, 0usize);
+                let res = adapters::fetch(&src, &run, async |snap| {
+                    scopes += 1;
+                    jobs += snap.jobs.len();
+                    match push.send(&snap).await {
+                        Ok(r) if r.rejected.is_some() => rejected += 1,
+                        Ok(_) => {}
+                        Err(e) => tracing::warn!(source = %src.id, scope = %snap.scope, "push failed: {e:#}"),
+                    }
+                    Ok(())
+                })
+                .await;
+                match res {
+                    Ok(()) => tracing::info!(source = %src.id, scopes, jobs, rejected, secs = started.elapsed().as_secs(), "done"),
+                    Err(e) => tracing::error!(source = %src.id, "failed: {e:#}"),
+                }
+                let wait = std::time::Duration::from_secs(src.interval_minutes as u64 * 60).saturating_sub(started.elapsed());
+                tokio::time::sleep(wait.max(std::time::Duration::from_secs(60))).await;
+            }
+        });
+    }
+    local.await;
     Ok(())
 }

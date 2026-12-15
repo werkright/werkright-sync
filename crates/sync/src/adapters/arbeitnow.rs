@@ -1,4 +1,4 @@
-use super::util::{date, plain, s};
+use super::util::{date, iso, plain, s};
 use crate::http::Http;
 use anyhow::Result;
 use wr_core::job::RawJob;
@@ -19,8 +19,10 @@ pub async fn fetch(http: &Http, max_pages: u32) -> Result<Vec<RawJob>> {
                 url: s(&j["url"]).unwrap_or_default(),
                 title: s(&j["title"]).unwrap_or_default(),
                 company: s(&j["company_name"]),
+                // Arbeitnow lists jobs from all of Europe and often names only the city, so a country is only
+                // set when the location states one. Places get resolved properly in enrichment.
+                countries: s(&j["location"]).and_then(|l| l.rsplit(',').next().and_then(|c| iso(c))).into_iter().collect(),
                 locations: s(&j["location"]).into_iter().collect(),
-                countries: vec!["DE".into()],
                 workplace: remote.then(|| "remote".into()),
                 employment_type: j["job_types"].as_array().map(|a| a.iter().filter_map(s).collect::<Vec<_>>().join(", ")).filter(|x| !x.is_empty()),
                 posted_at: date(&j["created_at"]),
