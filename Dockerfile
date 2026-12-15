@@ -5,10 +5,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo build --release -p werkright-sync && cp target/release/werkright-sync /werkright-sync
 
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
 WORKDIR /app
-COPY --from=build /werkright-sync /usr/local/bin/werkright-sync
+COPY --from=build /werkright-sync /app/werkright-sync
 COPY config ./config
 # Profiles for boards that ban crawling are mounted at /app/config/private, they are never in the image.
-CMD ["werkright-sync", "--config", "/app/config", "daemon"]
+ENTRYPOINT ["/app/werkright-sync", "--config", "/app/config"]
+CMD ["daemon"]
