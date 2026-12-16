@@ -59,7 +59,7 @@ pub struct Totals {
 }
 
 /// Runs one source: every scope once, each result pushed to the API or handed to `sink` as a snapshot.
-pub async fn run(src: &Source, push: Option<&Push>, browser: Option<Rc<dyn Browser>>, limit: Option<usize>, sink: &mut dyn FnMut(&Snapshot) -> Result<()>) -> Result<Totals> {
+pub async fn run(src: &Source, push: Option<&Push>, browser: bool, limit: Option<usize>, sink: &mut dyn FnMut(&Snapshot) -> Result<()>) -> Result<Totals> {
     let site = Site::load(&src.manifest, "collect")?;
     let state: HashMap<String, ScopeState> = match push {
         Some(p) => p.scopes(&src.id).await?,
@@ -79,7 +79,9 @@ pub async fn run(src: &Source, push: Option<&Push>, browser: Option<Rc<dyn Brows
     let one_scope = "all";
     let since = state.get(one_scope).and_then(|s| s.last_snapshot_at).map_or_else(|| Utc::now() - Duration::days(1), |t| t - Duration::hours(1));
     let input = if src.delta { json!({ "since": since.to_rfc3339() }) } else { json!({}) };
-    let shared = site.shared(Rc::new(JobRules), browser)?;
+    // Each run takes its own browser handle (its own tab), sources run in parallel.
+    let handle: Option<Rc<dyn Browser>> = (browser && src.browser).then(|| Rc::new(sitedriver::chrome::Chrome::default()) as Rc<dyn Browser>);
+    let shared = site.shared(Rc::new(JobRules), handle.clone())?;
     let mut totals = Totals { scopes: 0, jobs: 0, kept: 0, failed: 0 };
     for (scope, arg) in site.scopes(None, limit, input)? {
         let scope = if tenants { scope } else { one_scope.to_string() };
@@ -125,6 +127,9 @@ pub async fn run(src: &Source, push: Option<&Push>, browser: Option<Rc<dyn Brows
             }
         }
         sink(&snap)?;
+    }
+    if let Some(h) = handle {
+        h.close().await;
     }
     Ok(totals)
 }
