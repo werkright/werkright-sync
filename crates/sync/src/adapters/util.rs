@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use regex::Regex;
 use serde_json::Value;
 use std::sync::LazyLock;
-use wr_core::job::Pay;
+use werkright_core::job::Pay;
 
 pub fn s(v: &Value) -> Option<String> {
     match v {

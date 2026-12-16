@@ -6,7 +6,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::io::Write;
 use std::path::PathBuf;
-use wr_core::config::Registry;
+use werkright_core::config::Registry;
 
 #[derive(Parser)]
 #[command(about = "Keeps the werkright job database in sync with every source")]

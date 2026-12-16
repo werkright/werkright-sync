@@ -2,7 +2,7 @@ use super::util::{at, date, decode, iso, pay, plain, s, tag, workplace};
 use crate::http::Http;
 use anyhow::Result;
 use serde_json::Value;
-use wr_core::job::RawJob;
+use werkright_core::job::RawJob;
 
 pub struct Tenant {
     pub slug: String,

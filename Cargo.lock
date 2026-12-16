@@ -2889,6 +2889,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "werkright-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "hex",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "sha2",
+]
+
+[[package]]
 name = "werkright-probe"
 version = "0.1.0"
 dependencies = [
@@ -2919,7 +2932,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
- "wr-core",
+ "werkright-core",
 ]
 
 [[package]]
@@ -3145,19 +3158,6 @@ dependencies = [
  "serde_json",
  "tokio",
  "tracing",
-]
-
-[[package]]
-name = "wr-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "hex",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "sha2",
 ]
 
 [[package]]

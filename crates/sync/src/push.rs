@@ -1,6 +1,6 @@
 use anyhow::{Result, bail};
 use std::io::Write;
-use wr_core::job::{IngestResult, Snapshot};
+use werkright_core::job::{IngestResult, Snapshot};
 
 /// Sends snapshots to the API's internal ingest endpoint, gzip compressed, because one board can be tens of MB.
 pub struct Push {

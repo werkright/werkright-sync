@@ -1,8 +1,12 @@
 [package]
-name = "wr-core"
+name = "werkright-core"
 version = "0.1.0"
+description = "Job listing and source registry types shared by the werkright crawler and API, the ingest contract"
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+keywords = ["jobs", "crawler", "job-board", "ingest"]
+categories = ["data-structures", "web-programming"]
 
 [dependencies]
 anyhow.workspace = true

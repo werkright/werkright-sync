@@ -6,8 +6,8 @@ use crate::http::Http;
 use anyhow::{Context, Result, bail};
 use chrono::Utc;
 use std::path::Path;
-use wr_core::config::Source;
-use wr_core::job::Snapshot;
+use werkright_core::config::Source;
+use werkright_core::job::Snapshot;
 
 pub struct Run<'a> {
     pub http: &'a Http,

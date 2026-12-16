@@ -1,7 +1,7 @@
 use super::util::{date, iso, plain, s};
 use crate::http::Http;
 use anyhow::Result;
-use wr_core::job::RawJob;
+use werkright_core::job::RawJob;
 
 /// The public board API pages through every open job, newest first, 100 per page.
 pub async fn fetch(http: &Http, max_pages: u32) -> Result<Vec<RawJob>> {
