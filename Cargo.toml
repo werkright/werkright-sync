@@ -11,15 +11,10 @@ repository = "https://github.com/werkright/werkright-sync"
 anyhow = "1"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4", features = ["derive", "env"] }
-futures = "0.3"
 reqwest = { version = "0.13", default-features = false, features = ["json", "gzip", "rustls"] }
-serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-serde_yaml_ng = "0.10"
-sha2 = "0.10"
-hex = "0.4"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-werkright-core = "0.1.2"
+werkright-core = "0.2"
 sitedriver = { git = "https://github.com/werkright/sitedriver" }

@@ -8,7 +8,6 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
 WORKDIR /app
 COPY --from=build /werkright-sync /app/werkright-sync
-COPY config ./config
-# Profiles for boards that ban crawling are mounted at /app/config/private, they are never in the image.
-ENTRYPOINT ["/app/werkright-sync", "--config", "/app/config"]
+# The private werkright-sites checkout is mounted read only, WR_SITES points at its sites folder.
+ENTRYPOINT ["/app/werkright-sync"]
 CMD ["daemon"]

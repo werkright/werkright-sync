@@ -1,6 +1,7 @@
 use anyhow::{Result, bail};
 use std::io::Write;
-use werkright_core::job::{IngestResult, Snapshot};
+use std::collections::HashMap;
+use werkright_core::job::{IngestResult, ScopeState, Snapshot};
 
 /// Sends snapshots to the API's internal ingest endpoint, gzip compressed, because one board can be tens of MB.
 pub struct Push {
@@ -20,7 +21,7 @@ impl Push {
             Ok(c) => c,
             Err(e) => return Some(Err(e.into())),
         };
-        Some(Ok(Self { client, url: format!("{}/internal/ingest", base.trim_end_matches('/')), token }))
+        Some(Ok(Self { client, url: base.trim_end_matches('/').to_string(), token }))
     }
 
     pub async fn send(&self, snap: &Snapshot) -> Result<IngestResult> {
@@ -30,7 +31,7 @@ impl Push {
         let body = gz.finish()?;
         let r = self
             .client
-            .post(&self.url)
+            .post(format!("{}/internal/ingest", self.url))
             .header("x-internal-token", &self.token)
             .header("content-type", "application/json")
             .header("content-encoding", "gzip")
@@ -43,5 +44,15 @@ impl Push {
             bail!("ingest {status}: {}", text.chars().take(300).collect::<String>());
         }
         Ok(serde_json::from_str(&text)?)
+    }
+
+    /// Per scope the open external ids and the last snapshot time, so a run skips known details and knows `since`.
+    pub async fn scopes(&self, source: &str) -> Result<HashMap<String, ScopeState>> {
+        let r = self.client.get(format!("{}/internal/sources/{source}/scopes", self.url)).header("x-internal-token", &self.token).send().await?;
+        let status = r.status();
+        if !status.is_success() {
+            bail!("scopes {status}: {}", r.text().await.unwrap_or_default().chars().take(300).collect::<String>());
+        }
+        Ok(r.json().await?)
     }
 }
