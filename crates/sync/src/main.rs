@@ -1,4 +1,5 @@
 mod adapters;
+mod flow;
 mod http;
 mod push;
 
@@ -34,13 +35,40 @@ enum Cmd {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Run one site flow from werkright-sites with werkright's job rules, records as NDJSON.
+    Flow {
+        /// The site manifest, for example ../werkright-sites/sites/greenhouse.io/site.yml.
+        site: PathBuf,
+        #[arg(long, default_value = "collect")]
+        flow: String,
+        /// Tenants file instead of the manifest's.
+        #[arg(long)]
+        tenants: Option<PathBuf>,
+        /// Only the first N tenants.
+        #[arg(long)]
+        limit: Option<usize>,
+        /// Inputs as JSON, for example {"max_pages":2,"since":"2026-12-16T00:00:00Z"}.
+        #[arg(long)]
+        input: Option<String>,
+        /// Records of an earlier run, their ids count as stored.
+        #[arg(long)]
+        known: Option<PathBuf>,
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// One journal per run goes here.
+        #[arg(long)]
+        journal: Option<PathBuf>,
+        /// Replay a journal offline.
+        #[arg(long)]
+        replay: Option<PathBuf>,
+    },
     /// Run forever: every source on its own task, re-run after its `interval_minutes`. Needs WR_API_URL.
     Daemon,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into())).with_writer(std::io::stderr).init();
+    tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,chromey=error".into())).with_writer(std::io::stderr).init();
     let cli = Cli::parse();
     let private = cli.config.join("private");
     let reg = Registry::load(&[cli.config.as_path(), private.as_path()])?;
@@ -52,6 +80,14 @@ async fn main() -> Result<()> {
             }
         }
         Cmd::Daemon => daemon(reg, cli.config).await?,
+        Cmd::Flow { site, flow, tenants, limit, input, known, out, journal, replay } => {
+            let opts = sitedriver::runner::RunOptions { site, flow, tenants, limit, input, known, out, journal, replay };
+            let browser: std::rc::Rc<dyn sitedriver::runtime::Browser> = std::rc::Rc::new(sitedriver::chrome::Chrome::default());
+            let summary = sitedriver::runner::run(&opts, std::rc::Rc::new(flow::JobRules), Some(browser)).await?;
+            if summary.failed > 0 {
+                std::process::exit(1);
+            }
+        }
         Cmd::Run { only, limit_scopes, out } => {
             let http = http::Http::new()?;
             let push = push::Push::from_env().transpose()?;
