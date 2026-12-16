@@ -14,6 +14,10 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use werkright_core::job::{RawJob, ScopeState, Snapshot, SourceMeta};
 
+/// Browser sources run one at a time: each window of a heavy site takes hundreds of MB, and two at once got
+/// renderers killed by the browser container's memory limit.
+static BROWSER_SLOT: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+
 /// One collectable site as found on disk.
 pub struct Source {
     pub id: String,
@@ -79,8 +83,9 @@ pub async fn run(src: &Source, push: Option<&Push>, browser: bool, limit: Option
     let one_scope = "all";
     let since = state.get(one_scope).and_then(|s| s.last_snapshot_at).map_or_else(|| Utc::now() - Duration::days(1), |t| t - Duration::hours(1));
     let input = if src.delta { json!({ "since": since.to_rfc3339() }) } else { json!({}) };
-    // Each run takes its own browser handle (its own tab), sources run in parallel.
-    let handle: Option<Rc<dyn Browser>> = (browser && src.browser).then(|| Rc::new(sitedriver::chrome::Chrome::default()) as Rc<dyn Browser>);
+    let uses_browser = browser && src.browser;
+    let _slot = if uses_browser { Some(BROWSER_SLOT.acquire().await?) } else { None };
+    let handle: Option<Rc<dyn Browser>> = uses_browser.then(|| Rc::new(sitedriver::chrome::Chrome::default()) as Rc<dyn Browser>);
     let shared = site.shared(Rc::new(JobRules), handle.clone())?;
     let mut totals = Totals { scopes: 0, jobs: 0, kept: 0, failed: 0 };
     for (scope, arg) in site.scopes(None, limit, input)? {
