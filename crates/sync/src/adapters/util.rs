@@ -37,7 +37,11 @@ pub fn date(v: &Value) -> Option<DateTime<Utc>> {
 }
 
 static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<[^>]*>").unwrap());
-static WS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
+static ITEM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<li\b[^>]*>").unwrap());
+static BLOCK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)</?(?:br|p|div|h[1-6]|tr|ul|ol|li|section|article|blockquote)\b[^>]*>").unwrap());
+static SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\S\n]+").unwrap());
+static BEFORE_PUNCT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" +([,.;:!?)])").unwrap());
+static BLANK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\n{3,}").unwrap());
 
 pub fn decode(x: &str) -> String {
     x.replace("&amp;", "&")
@@ -50,9 +54,16 @@ pub fn decode(x: &str) -> String {
 }
 
 /// Descriptions often arrive entity encoded html, so decode before and after stripping tags.
+/// Block tags become line breaks so paragraphs and lists survive, the site renders them with pre-line.
 pub fn plain(html: &str) -> String {
     let once = decode(html);
-    WS.replace_all(&decode(&TAG.replace_all(&once, " ")), " ").trim().to_string()
+    let items = ITEM.replace_all(&once, "\n• ");
+    let blocks = BLOCK.replace_all(&items, "\n");
+    let text = decode(&TAG.replace_all(&blocks, " "));
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let joined = SPACES.replace_all(&lines.join("\n"), " ").lines().map(str::trim).collect::<Vec<_>>().join("\n");
+    let tidy = BEFORE_PUNCT.replace_all(&joined, "$1");
+    BLANK.replace_all(&tidy, "\n\n").trim().to_string()
 }
 
 /// First `<name>` element of an xml fragment, CDATA unwrapped.

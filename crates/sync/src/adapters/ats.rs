@@ -60,7 +60,7 @@ async fn lever(http: &Http, t: &Tenant) -> Result<Option<Vec<RawJob>>> {
         r.posted_at = date(&j["createdAt"]);
         let sal = &j["salaryRange"];
         r.pay = pay(&sal["min"], &sal["max"], &sal["currency"], &s(&sal["interval"]).unwrap_or_default());
-        r.description = Some([s(&j["descriptionPlain"]).unwrap_or_default(), s(&j["additionalPlain"]).unwrap_or_default()].join(" ").trim().to_string());
+        r.description = Some([s(&j["descriptionPlain"]).unwrap_or_default(), s(&j["additionalPlain"]).unwrap_or_default()].join("\n\n").trim().to_string());
         r
     }).collect()))
 }
@@ -99,7 +99,7 @@ async fn recruitee(http: &Http, t: &Tenant) -> Result<Option<Vec<RawJob>>> {
         r.posted_at = date(&o["published_at"]);
         let sal = &o["salary"];
         r.pay = pay(&sal["min"], &sal["max"], &sal["currency"], &s(&sal["period"]).unwrap_or_default());
-        r.description = Some(plain(&format!("{} {}", s(&o["description"]).unwrap_or_default(), s(&o["requirements"]).unwrap_or_default())));
+        r.description = Some(plain(&format!("{}<p>{}", s(&o["description"]).unwrap_or_default(), s(&o["requirements"]).unwrap_or_default())));
         r
     }).collect()))
 }
@@ -144,7 +144,7 @@ async fn personio(http: &Http, t: &Tenant) -> Result<Option<Vec<RawJob>>> {
         r.employment_type = Some(tag(p, "employmentType")).filter(|x| !x.is_empty());
         r.posted_at = date(&Value::String(tag(p, "createdAt")));
         let desc: Vec<String> = p.split("<value>").skip(1).map(|v| v.split("</value>").next().unwrap_or("").to_string()).collect();
-        r.description = Some(plain(&desc.join(" ").replace("<![CDATA[", "").replace("]]>", "")));
+        r.description = Some(plain(&desc.join("<p>").replace("<![CDATA[", "").replace("]]>", "")));
         r
     }).collect()))
 }
