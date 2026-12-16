@@ -1,4 +1,0 @@
-# Only crates without `publish = false` are released, today that is werkright-core.
-[workspace]
-changelog_update = true
-git_release_enable = true
